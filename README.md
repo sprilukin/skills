@@ -23,6 +23,9 @@ npx skills add https://github.com/sprilukin/skills/tree/main/skills/general-purp
 # Install only the SDLC skills (full URL with subpath)
 npx skills add https://github.com/sprilukin/skills/tree/main/skills/agentic-sdlc
 
+# Install the Plane skills (they work as one set)
+npx skills add https://github.com/sprilukin/skills/tree/main/skills/plane
+
 # Install a single skill from a category (direct path to the skill)
 npx skills add https://github.com/sprilukin/skills/tree/main/skills/agentic-sdlc/plan-feature
 ```
@@ -37,7 +40,7 @@ the `owner/repo` shorthand only supports the repo root.
 
 ## Skills
 
-Skills are grouped into two categories:
+Skills are grouped into three categories:
 
 **[`skills/general-purpose/`](skills/general-purpose/)** — everyday helpers:
 
@@ -55,19 +58,22 @@ Skills are grouped into two categories:
 | [plan-feature](skills/agentic-sdlc/plan-feature/) | Plan a feature and produce a GitHub ticket (not implement it). |
 | [implement-ticket](skills/agentic-sdlc/implement-ticket/) | Implement a GitHub ticket or epic via mandatory sub-agent delegation. Mode routing: direct mode (user-gated), epic coordinator ([epic.md](skills/agentic-sdlc/implement-ticket/epic.md)), autonomous sub-ticket worker ([autonomous.md](skills/agentic-sdlc/implement-ticket/autonomous.md)). |
 | [worker-delegation](skills/agentic-sdlc/worker-delegation/) | Harness-agnostic sub-agent delegation protocol used by the SDLC skills. Not triggered directly. |
-| [plane](skills/agentic-sdlc/plane/) | Plane tickets: shared rules and scripts. [Runbook](skills/agentic-sdlc/plane/references/runbook.md). |
-| [plane-ticket](skills/agentic-sdlc/plane-ticket/) | File a finding or idea in Plane. |
-| [plane-triage](skills/agentic-sdlc/plane-triage/) | Walk the Plane Intake and ready tickets. |
-| [plane-pick](skills/agentic-sdlc/plane-pick/) | Take a ticket to a reviewed pull request with green CI, and follow it to the merge. |
-| [plane-status](skills/agentic-sdlc/plane-status/) | Ticket counts, and closing merged tickets. |
-| [plane-setup](skills/agentic-sdlc/plane-setup/) | Wire a project up for the `plane` skills. |
 
-### Plane skills
+**[`skills/plane/`](skills/plane/)** — ticket workflow on [Plane](https://plane.so):
+
+| Skill | Description |
+| ----- | ----------- |
+| [plane](skills/plane/plane/) | Plane tickets: shared rules and scripts. [Runbook](skills/plane/plane/references/runbook.md). |
+| [plane-ticket](skills/plane/plane-ticket/) | File a finding or idea in Plane. |
+| [plane-triage](skills/plane/plane-triage/) | Walk the Plane Intake and ready tickets. |
+| [plane-pick](skills/plane/plane-pick/) | Take a ticket to a reviewed pull request with green CI, and follow it to the merge. |
+| [plane-status](skills/plane/plane-status/) | Ticket counts, and closing merged tickets. |
+| [plane-setup](skills/plane/plane-setup/) | Wire a project up for the `plane` skills. |
 
 The `plane*` skills work as one set, so install all of them, then run
 `/plane-setup` in the project. A project keeps its key and modules in
 `.agents/plane.json` and its own rules in `docs/agents/plane-rules.md`.
-Unlike the skills below, they are for Claude Code only, and need Plane,
+Unlike the SDLC skills, they are for Claude Code only, and need Plane,
 GitHub (`gh`), OpenSpec and Python 3.9+.
 
 ### Harness-agnostic SDLC skills

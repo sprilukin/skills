@@ -25,5 +25,5 @@ jobs:
           python-version: "3.9"
       - name: Plane script tests
         run: |
-          python -m unittest discover skills/agentic-sdlc/plane
-          python -m unittest discover skills/agentic-sdlc/plane-setup
+          python -m unittest discover skills/plane/plane
+          python -m unittest discover skills/plane/plane-setup
