@@ -1,5 +1,9 @@
 import contextlib
 import io
+import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -75,6 +79,31 @@ class TicketLine(unittest.TestCase):
 
     def test_indented_line_is_not_a_line(self):
         self.assertIn("no `Ticket:` line", self.fails("    Ticket: APP-1", "fix/APP-1-x"))
+
+
+class AsCiRunsIt(unittest.TestCase):
+    """A fresh process, which nothing has configured."""
+
+    def run_script(self, config):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / "plane.json"
+        if config:
+            path.write_text(json.dumps(config))
+        env = dict(os.environ, PLANE_CONFIG=str(path), PR_BODY="Ticket: WEB-3", BRANCH="fix/WEB-3-x")
+        env.pop("GITHUB_STEP_SUMMARY", None)
+        script = Path(ticket_check.__file__)
+        return subprocess.run(
+            [sys.executable, "-B", str(script), "check"], env=env, stdout=subprocess.PIPE, universal_newlines=True
+        )
+
+    def test_the_key_comes_from_the_config(self):
+        done = self.run_script({"project": "WEB", "source": "web"})
+        self.assertEqual((0, True), (done.returncode, "Ticket WEB-3." in done.stdout))
+
+    def test_a_missing_config_fails_and_says_so(self):
+        done = self.run_script(None)
+        self.assertEqual((1, True), (done.returncode, "plane-setup" in done.stdout))
 
 
 class EntryPoint(unittest.TestCase):

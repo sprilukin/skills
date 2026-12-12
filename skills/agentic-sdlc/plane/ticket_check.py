@@ -89,6 +89,12 @@ def check(description, branch):
 
 
 def run(env):
+    if KEY is None:
+        try:
+            configure(plane_config.load(env.get("PLANE_CONFIG"))["project"])
+        except plane_config.ConfigError as error:
+            print("::error title=%s::%s" % (TITLE, error))
+            return 1
     try:
         notice = check(env.get("PR_BODY", ""), env.get("BRANCH", ""))
     except TicketError as error:
