@@ -17,7 +17,8 @@ jobs:
         run: node scripts/validate-skills.mjs
 
   test:
-    runs-on: ubuntu-latest
+    # The newest image has no Python 3.9, the oldest the scripts support.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
