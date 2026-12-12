@@ -1,0 +1,39 @@
+name: Ticket close
+
+# What a closed pull request does to its ticket. A workflow of its own,
+# with no `paths-ignore`, so that a documentation-only pull request closes its ticket too. If the runner's machine is
+# off, the job queues until it returns.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  close:
+    # The trust condition of `ticket-check.yml`: fork and Dependabot code never runs on a machine we own.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The base branch's scripts: they hold the change once it merged.
+          ref: ${{ github.event.pull_request.base.ref }}
+
+      - name: Update the ticket
+        # The description is untrusted text: it reaches the script through the environment only.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BRANCH: ${{ github.head_ref }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          MERGED: ${{ github.event.pull_request.merged }}
+        run: python3 .agents/skills/plane/ticket.py closed

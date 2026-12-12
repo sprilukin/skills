@@ -1,0 +1,39 @@
+name: Ticket check
+
+# Checks the form of the pull request's `Ticket:` line against its branch. It never
+# contacts Plane.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Fork and Dependabot code never runs on a machine we own.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the ticket line
+        # The description is untrusted text: it reaches the script through the environment only.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          # Read live rather than from the event, so that a re-run sees the current text.
+          PR_BODY=$(gh api "repos/$REPOSITORY/pulls/$PR" --jq '.body // ""')
+          export PR_BODY
+          python3 .agents/skills/plane/ticket_check.py check
