@@ -25,7 +25,7 @@ Every `ticket-worker` and `ticket-reviewer` brief carries the ticket's text and 
 
 Named ticket: take it. None named: `python3 .agents/skills/plane/ticket.py next`, say the choice in one line and go on. When it finds none, repeat what it says and stop (offer triage only when Todo and Backlog are empty).
 
-Read the ticket and all its comments. First, a ticket in Intake or closed (Done, Declined, Duplicate, Cancelled): say so and stop. Otherwise, with a "Work status" comment, or In Progress or In Review: go to **Resume**.
+Read the ticket and all its comments (`ticket.py show <KEY>-<n>`). First, a ticket in Intake or closed (Done, Declined, Duplicate, Cancelled): say so and stop. Otherwise, with a "Work status" comment, or In Progress or In Review: go to **Resume**.
 
 ## 2. Is it enough to work alone?
 
@@ -68,7 +68,7 @@ Push with `git push -u origin <branch>` (later pushes: `git push`) and `gh pr cr
 
 ## 6. Get it green, then watch
 
-Run `python3 .agents/skills/plane/pr.py watch <pr-number>` as a background shell command (Bash with `run_in_background` and `timeout` 7200000), then end your turn. It prints nothing until there is news, then prints it and exits, which wakes you. Handle every line, then start it again the same way, also after stopping for the owner, until it says `merged` or `closed`. It remembers what it has said; `--fresh` makes it say the current state again, so pass that only on **Resume**. Never run two for one pull request.
+Run `python3 .agents/skills/plane/pr.py watch <pr-number>` as a background shell command (Bash with `run_in_background` and `timeout` 7200000; in the REPL, which has no `run_in_background`, run it through `$` with `.nothrow().timeout(3000)`, which moves it to the background after 3 seconds), then end your turn. It prints nothing until there is news, then prints it and exits, which wakes you. Handle every line, then start it again the same way, also after stopping for the owner, until it says `merged` or `closed`. It remembers what it has said; `--fresh` makes it say the current state again, so pass that only on **Resume**. Never run two for one pull request.
 
 If it ends without printing a line below (killed, timed out, crashed), start it again without a word to the owner. The third such end in a row within a few minutes: stop for the owner, and don't restart it.
 

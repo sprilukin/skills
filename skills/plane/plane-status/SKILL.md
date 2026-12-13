@@ -6,6 +6,6 @@ allowed-tools: mcp__plane, Bash(python3 .agents/skills/plane/ticket.py:*), Bash(
 
 Read `.agents/skills/plane/SKILL.md` first.
 
-Show counts by state and list what is In Progress and In Review, marking `waiting-on-you`.
+Show counts by state and list what is In Progress and In Review, marking `waiting-on-you`. Count from `workitem list` with `project_id`, every page.
 
 Sweep: for each In Review ticket, find its pull request with `gh pr list --state merged --search "<KEY>-<n>"`; merged: run `python3 .agents/skills/plane/ticket.py closed <pr-number>`. It moves the ticket to `Done`, unless it is labelled `waiting-on-you` (it stays In Review, with a note) or another pull request for it is open (left as it is). To move a ticket by hand, change its state and note why; for `Done`, also set `target_date` to today and `start_date` if it is empty.

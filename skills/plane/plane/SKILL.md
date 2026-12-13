@@ -10,7 +10,15 @@ Read `.agents/plane.json` first: `project` is the key, written `<KEY>` below and
 
 Plane is where work is listed for people; OpenSpec holds the technical plan. A ticket holds the plain what and why and the status, never a spec. How it works for the owner, running Plane and troubleshooting: [references/runbook.md](references/runbook.md).
 
-Tools: read, search and create with the `plane` MCP server (`.mcp.json`). Write comments, status, questions, triage decisions and the state of started work with `ticket.py`, which makes addresses clickable. `attach.py` is for files. List the tickets waiting in Intake with `ticket.py intake`, not with the MCP's `intake list`, which returns every one in full. List a ticket's open subtickets with `ticket.py children <KEY>-<n>`, not with the MCP, which returns every ticket of the project.
+Tools: read, search and create with the `plane` MCP server (`.mcp.json`). Read one ticket with `ticket.py show <KEY>-<n>`: fields, ids and comments, in any state. Write comments, status, questions, triage decisions and the state of started work with `ticket.py`, which makes addresses clickable. `attach.py` is for files. List the tickets waiting in Intake with `ticket.py intake`, not with the MCP's `intake list`, which returns every one in full. List a ticket's open subtickets with `ticket.py children <KEY>-<n>`, not with the MCP, which returns every ticket of the project.
+
+Calling the MCP on this Plane:
+
+- Pass `project_id` to every call that takes it; without it some answer "Page not found".
+- Set labels with `workitem update`, `labels` being the whole list of ids. Not `manage_label`, which does not find a ticket in Intake.
+- There is no `workitem count` and no `pql` or `filters`: list, with `per_page` at most 100, follow `next_cursor`, and filter yourself.
+- `module manage_workitems` takes `add_ids` as a string, not a list.
+- A result may be a JSON string with the data under `result`: parse it before you use it.
 
 | Verb | Skill |
 | --- | --- |

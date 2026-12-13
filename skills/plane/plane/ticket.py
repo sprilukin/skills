@@ -3,6 +3,7 @@
 
     ticket.py status <KEY>-<n> [--state progress|review|done] [--waiting | --not-waiting] < text
     ticket.py note <KEY>-<n> < text
+    ticket.py show <KEY>-<n>                        # the ticket in full with its comments, in any state
     ticket.py next                               # the ticket to pick when none was named
     ticket.py children <KEY>-<n>                    # its open subtickets, those in Intake included
     ticket.py intake                             # the tickets waiting in Intake, oldest first
@@ -694,6 +695,39 @@ def note(context, number):
     return 0
 
 
+def show(context, number):
+    """Prints a ticket and its comments, also one that waits in Intake, which the MCP does not find."""
+    plane = context.plane()
+    try:
+        item = plane.call("GET", "work-items/%s-%d/?expand=state" % (PROJECT, number))
+        project, item_id, state = item["project"], item["id"], item["state"]["name"]
+    except PlaneError as error:
+        if error.status != 404:
+            raise
+        project, state = project_id(plane), "Intake"
+        entries = plane.list("projects/%s/intake-issues/" % project)
+        entry = next((e for e in entries if (e.get("issue_detail") or {}).get("sequence_id") == number), None)
+        if not entry:
+            raise PlaneError("there is no ticket %s-%d" % (PROJECT, number), 404)
+        item, item_id = entry["issue_detail"], entry["issue"]
+    path = "projects/%s/" % project
+    names = {label["id"]: label["name"] for label in plane.list(path + "labels/")}
+    print("%s-%d: %s" % (PROJECT, number, item["name"]))
+    print("state: %s" % state)
+    print("priority: %s" % (item.get("priority") or "none"))
+    print("project_id: %s" % project)
+    print("workitem_id: %s" % item_id)
+    print("labels: %s" % (", ".join(names.get(label, label) for label in item.get("labels") or []) or "none"))
+    print()
+    print(item.get("description_html") or "No description.")
+    comments = plane.list("%swork-items/%s/comments/" % (path, item_id))
+    for comment in sorted(comments, key=lambda c: c.get("created_at") or ""):
+        print()
+        print("--- comment %s" % (comment.get("created_at") or "")[:10])
+        print(comment.get("comment_html") or "")
+    return 0
+
+
 def project_id(plane):
     found = next((p["id"] for p in plane.list("projects/") if p.get("identifier") == PROJECT), None)
     if not found:
@@ -979,6 +1013,7 @@ def parser():
     waiting.add_argument("--waiting", dest="waiting", action="store_const", const=True)
     waiting.add_argument("--not-waiting", dest="waiting", action="store_const", const=False)
     commands.add_parser("note").add_argument("ticket", type=ticket_number)
+    commands.add_parser("show").add_argument("ticket", type=ticket_number)
     commands.add_parser("next")
     commands.add_parser("children").add_argument("ticket", type=ticket_number)
     commands.add_parser("intake").add_argument("ticket", type=ticket_number, nargs="?")
@@ -1017,6 +1052,8 @@ def main(argv=None, context=None):
             return status(context, args.ticket, args.state, args.waiting)
         if args.command == "note":
             return note(context, args.ticket)
+        if args.command == "show":
+            return show(context, args.ticket)
         if args.command == "next":
             return pick_next(context)
         if args.command == "children":

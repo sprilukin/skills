@@ -81,6 +81,9 @@ class FakePlane:
                 return 404, {}
             return 200, {
                 "id": item,
+                "name": "Ticket %d" % data["number"],
+                "priority": data["priority"],
+                "description_html": "<p>About %d</p>" % data["number"],
                 "project": "proj",
                 "state": self.state(data["state"]),
                 "labels": data["labels"],
@@ -748,6 +751,35 @@ class Intake(Case):
         code, out = self.ticket_py("intake", "APP-7")
         self.assertEqual(1, code)
         self.assertIn("APP-7 is not waiting in Intake", out)
+
+
+class Show(Case):
+    def show(self, name):
+        code, out = self.ticket_py("show", name)
+        self.assertEqual(0, code, out)
+        return out
+
+    def test_a_ticket_is_shown_with_its_comments_oldest_first(self):
+        self.fake.items["item-7"].update(labels=["label-bug"], priority="high")
+        self.fake.comments["item-7"] += [
+            {"id": "b", "created_at": "2026-03-02T10:00:00Z", "comment_html": "<p>Second</p>"},
+            {"id": "a", "created_at": "2026-03-01T10:00:00Z", "comment_html": "<p>First</p>"},
+        ]
+        self.assertEqual(
+            "APP-7: Ticket 7\nstate: In Progress\npriority: high\nproject_id: proj\nworkitem_id: item-7\n"
+            "labels: type:bug\n\n<p>About 7</p>\n\n--- comment 2026-03-01\n<p>First</p>\n\n"
+            "--- comment 2026-03-02\n<p>Second</p>\n",
+            self.show("APP-7"),
+        )
+
+    def test_a_ticket_in_intake_is_shown(self):
+        self.fake.add(8, "Intake")
+        self.assertIn("APP-8: Ticket 8\nstate: Intake\n", self.show("APP-8"))
+
+    def test_a_ticket_that_does_not_exist_is_said(self):
+        code, out = self.ticket_py("show", "APP-99")
+        self.assertEqual(1, code)
+        self.assertIn("there is no ticket APP-99", out)
 
 
 class Questions(Case):

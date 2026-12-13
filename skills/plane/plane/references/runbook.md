@@ -78,6 +78,7 @@ Checked on Community Edition v1.5.1 with MCP server 0.3.7:
 - The MCP server sends triage decisions to an address this version does not have; use `ticket.py accept|decline|duplicate`.
 - The MCP's `workitem retrieve` and `manage_label` answer "not found" for a ticket in Intake; `workitem update` works.
 - The MCP's `workitem search` does not return tickets in Intake, and its `intake list` returns every record in full; `ticket.py intake` lists the waiting ones.
+- `workitem count` answers "Page not found", and `pql` and `filters` are not supported.
 - Saved views can only be made in the UI.
 - There are no backups: the machine that runs Plane holds the only copy of the ticket history. `./setup.sh` option 7 copies the live Postgres directory, which can be inconsistent.
 
