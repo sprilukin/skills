@@ -695,6 +695,25 @@ def note(context, number):
     return 0
 
 
+def follows(context, number, earlier):
+    """Links a ticket as starting after another. Plane links none that waits in Intake, so there it is only noted."""
+    if number == earlier:
+        raise PlaneError("a ticket cannot follow itself")
+    plane = context.plane()
+    ticket = Ticket.find(plane, number)
+    other = Ticket.find(plane, earlier)
+    if "triage" in (ticket.group, other.group):
+        ticket.comment(render_text("Build this after %s." % other.name))
+        print("%s: not linked, Intake tickets cannot be; noted: build after %s" % (ticket.name, other.name))
+        return 0
+    # Not through the MCP: it calls a `dependencies/` address that this Plane does not have.
+    body = {"relation_type": "start_after", "issues": [other.id]}
+    if not plane.call("POST", ticket.path + "relations/", body):
+        raise PlaneError("Plane added no link: %s and %s may be linked another way already" % (ticket.name, other.name))
+    print("%s: linked to start after %s" % (ticket.name, other.name))
+    return 0
+
+
 def show(context, number):
     """Prints a ticket and its comments, also one that waits in Intake, which the MCP does not find."""
     plane = context.plane()
@@ -1013,6 +1032,9 @@ def parser():
     waiting.add_argument("--waiting", dest="waiting", action="store_const", const=True)
     waiting.add_argument("--not-waiting", dest="waiting", action="store_const", const=False)
     commands.add_parser("note").add_argument("ticket", type=ticket_number)
+    after = commands.add_parser("follows")
+    after.add_argument("ticket", type=ticket_number)
+    after.add_argument("earlier", type=ticket_number)
     commands.add_parser("show").add_argument("ticket", type=ticket_number)
     commands.add_parser("next")
     commands.add_parser("children").add_argument("ticket", type=ticket_number)
@@ -1052,6 +1074,8 @@ def main(argv=None, context=None):
             return status(context, args.ticket, args.state, args.waiting)
         if args.command == "note":
             return note(context, args.ticket)
+        if args.command == "follows":
+            return follows(context, args.ticket, args.earlier)
         if args.command == "show":
             return show(context, args.ticket)
         if args.command == "next":

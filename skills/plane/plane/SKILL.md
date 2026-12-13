@@ -16,6 +16,7 @@ Calling the MCP on this Plane:
 
 - Pass `project_id` to every call that takes it; without it some answer "Page not found".
 - Set labels with `workitem update`, `labels` being the whole list of ids. Not `manage_label`, which does not find a ticket in Intake.
+- Link "B is built after A" with `ticket.py follows <KEY>-B <KEY>-A`, not `workitem_relation`, which answers "Page not found". Plane links no ticket that waits in Intake, so there the command only notes it.
 - There is no `workitem count` and no `pql` or `filters`: list, with `per_page` at most 100, follow `next_cursor`, and filter yourself.
 - `module manage_workitems` takes `add_ids` as a string, not a list.
 - A result may be a JSON string with the data under `result`: parse it before you use it.
