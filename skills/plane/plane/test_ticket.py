@@ -43,6 +43,7 @@ class FakePlane:
         self.next_id = 0
         self.admin = True
         self.decisions = {}
+        self.relations = {}
         self.intake_status = {}
         self.add(7)
 
@@ -146,6 +147,17 @@ class FakePlane:
                 if body["status"] == 1:
                     self.items[item]["state"] = "Backlog"
             return 200, {"status": self.decisions.get(item, {}).get("status", -2)}
+        found = re.match(r"^projects/proj/work-items/(item-\d+)/relations/$", path)
+        if found and method == "POST":
+            item = found.group(1)
+            # Plane leaves out a ticket in Intake, and a pair that is linked already.
+            added = [
+                other
+                for other in body["issues"]
+                if self.items[other]["state"] != "Intake" and (item, other) not in self.relations
+            ]
+            self.relations.update({(item, other): body["relation_type"] for other in added})
+            return 201, [{"id": other} for other in added]
         found = re.match(r"^projects/proj/work-items/(item-\d+)/(?:(comments|links)/(?:([^/]+)/)?)?$", path)
         if not found:
             return 404, {}
@@ -751,6 +763,30 @@ class Intake(Case):
         code, out = self.ticket_py("intake", "APP-7")
         self.assertEqual(1, code)
         self.assertIn("APP-7 is not waiting in Intake", out)
+
+
+class Follows(Case):
+    def test_a_ticket_is_linked_to_start_after_another(self):
+        self.fake.add(6, state="Backlog")
+        code, out = self.ticket_py("follows", "APP-7", "APP-6")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.fake.relations, {("item-7", "item-6"): "start_after"})
+
+    def test_a_ticket_in_intake_gets_a_note_instead(self):
+        self.fake.add(8, state="Intake")
+        for pair in (("APP-8", "APP-7"), ("APP-7", "APP-8")):
+            code, out = self.ticket_py("follows", *pair)
+            self.assertEqual(code, 0, out)
+            self.assertIn("not linked", out)
+        self.assertEqual(self.fake.relations, {})
+        self.assertIn("Build this after APP-7.", self.fake.comments["item-8"][0]["comment_html"])
+
+    def test_a_link_plane_did_not_add_fails(self):
+        self.fake.add(6, state="Backlog")
+        self.ticket_py("follows", "APP-7", "APP-6")
+        code, out = self.ticket_py("follows", "APP-7", "APP-6")
+        self.assertEqual(code, 1, out)
+        self.assertIn("added no link", out)
 
 
 class Show(Case):
